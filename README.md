@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="plugins/atome/assets/icon.png" width="96" height="96" alt="Atome">
+  <img src="plugins/atome/.claude-plugin/icon.png" width="96" height="96" alt="Atome">
 </p>
 
 <h1 align="center">Atome for Claude</h1>

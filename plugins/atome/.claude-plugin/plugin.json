@@ -1,7 +1,6 @@
 {
   "name": "atome",
-  "version": "0.2.3",
-  "displayName": "Atome",
+  "version": "0.2.4",
   "description": "Build your Atome app in your own words: fields, views, pages, forms, automations, data imports. Construisez votre app Atome avec vos mots.",
   "author": {
     "name": "Atome",
@@ -17,9 +16,6 @@
     "no-code",
     "mcp"
   ],
-  "icon": "./assets/icon.png",
-  "documentationUrl": "https://github.com/atome-software/atome-plugins/blob/main/plugins/atome/README.md",
-  "supportUrl": "https://atome.sh/support",
-  "privacyPolicyUrl": "https://atome.sh/privacy",
-  "termsOfServiceUrl": "https://atome.sh/terms"
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://atome.sh/privacy"
 }
