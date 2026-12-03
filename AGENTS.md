@@ -22,4 +22,4 @@ MCP connection and the product skills (`skills/atome-*`).
 
 ## Changing this repository
 
-Skills live in `plugins/atome/skills/<name>/SKILL.md`; bump `version` in both `plugin.json` files when a skill changes.
+Skills live in `plugins/atome/skills/<name>/SKILL.md`; bump `version` in both `plugin.json` files and in `.claude-plugin/marketplace.json` when a skill changes.
