@@ -13,7 +13,7 @@ ask before writing, read it back after.
 - **Atome's connector**: Atome's remote MCP server, `https://api.atome.sh/mcp`, declared in
   `.mcp.json`. You sign in with your Atome account; Claude keeps the
   connection. There is no API key to paste.
-- **Six skills**, plain text that Claude reads when a request matches:
+- **Seven skills**, plain text that Claude reads when a request matches:
   - `atome-interface`: fields, collections, views, pages, forms, access;
   - `atome-automation`: workflows and agents;
   - `atome-migration`: imports from another tool or a CSV file;
@@ -22,12 +22,14 @@ ask before writing, read it back after.
   - `atome-construire`: what Atome can do, and the rules to read before a
     change;
   - `atome-retour`: telling Atome's team what did not work, in at most
-    three short reports that Claude shows you and sends only on your yes.
+    three short reports that Claude shows you and sends only on your yes;
+  - `atome-board`: keeping Atome's agent board up to date while Claude
+    works, when your workspace has the board on.
 
 The same folder is ready as a plugin for Cursor and the other clients that
 read the open [Agent Plugins](https://agent-plugins.org) format:
 `plugin.json` and `mcp.json`, next to Claude's `.claude-plugin/plugin.json`
-and `.mcp.json`, with the same six skills. It works in Cursor once Atome
+and `.mcp.json`, with the same seven skills. It works in Cursor once Atome
 accepts Cursor's sign-in.
 
 Nothing runs on your computer: no hooks, no scripts, no executables, no
@@ -99,7 +101,7 @@ Claude au serveur d'Atome et apporte la méthode qui rend ces changements
 sûrs : lire d'abord, montrer le plan, demander avant d'écrire, relire après.
 
 Dedans : le connecteur d'Atome (son serveur MCP, `https://api.atome.sh/mcp`, avec « Se
-connecter avec Atome », sans clé à coller) et six skills, du texte que
+connecter avec Atome », sans clé à coller) et sept skills, du texte que
 Claude lit quand une demande s'y rapporte. Rien ne tourne sur votre
 ordinateur : ni crochet, ni script, ni exécutable, ni clé.
 
