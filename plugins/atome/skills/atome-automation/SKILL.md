@@ -22,7 +22,7 @@ they write « tu »).
    formula inside a workflow takes the functions Atome publishes at
    `https://api.atome.sh/docs/atome-grammar/formulas/functions.md` (read `https://api.atome.sh/docs/atome-grammar/version` first and say which build
    you read; if a read fails, say so and stop).
-3. **The rules that have bitten before**: the atome-construire skill,
+3. **The rules that have bitten before**: the atome-guide skill,
    `reference/workflows-and-agents.md`.
 
 ## The round
@@ -112,5 +112,5 @@ The same issue twice, or an error the playbook does not cover: tell the
 person plainly what is blocked, and go on with what can be done.
 
 When an Atome tool fails or needs a workaround, offer to report it to
-Atome's team with `report_issue`, through the atome-retour skill: drafted,
+Atome's team with `report_issue`, through the atome-feedback skill: drafted,
 shown, and sent only on their yes, never with their data.

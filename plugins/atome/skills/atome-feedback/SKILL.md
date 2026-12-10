@@ -1,5 +1,5 @@
 ---
-name: atome-retour
+name: atome-feedback
 description: Tell Atome's team what did not work in Atome, through Atome's connector and its report_issue tool, only on the person's yes and never with their data. At the end of a build session, or when the person says something is off, review the session, draft at most three reports (a bug, something blocked, something confusing), show them, and send each one only after their yes. « Ça ne marche pas », « c'est bizarre, signale-le à Atome », « remonte ça à l'équipe Atome », « envoie un retour sur ce bug », « fais le point sur ce qui a coincé ». Use it when a build session ends, when an Atome tool fails or needs a workaround, or when the person wants Atome's team to hear about a problem.
 ---
 

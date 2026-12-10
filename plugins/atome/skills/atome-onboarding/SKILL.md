@@ -1,5 +1,5 @@
 ---
-name: atome-accueil
+name: atome-onboarding
 description: Get to know the person's company from what Atome already knows of it, then keep Atome up to date with what is learned and built together, through Atome's connector. « On commence », « qu'est-ce que tu sais de mon entreprise ? », « voici qui on est », « notre cycle de vente », « mets Atome à jour avec ce qu'on a fait », « garde ça dans le contexte d'Atome ». Use it at the first working session on their Atome app, when they talk about their company, their team or their sales cycle, before a build, and at the end of a build to write back to Atome.
 ---
 
@@ -179,5 +179,5 @@ twice.
 ## When a tool fails
 
 When an Atome tool fails or needs a workaround, offer to report it to
-Atome's team with `report_issue`, through the atome-retour skill: drafted,
+Atome's team with `report_issue`, through the atome-feedback skill: drafted,
 shown, and sent only on their yes, never with their data.

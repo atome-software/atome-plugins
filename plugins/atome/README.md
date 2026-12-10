@@ -17,11 +17,11 @@ ask before writing, read it back after.
   - `atome-interface`: fields, collections, views, pages, forms, access;
   - `atome-automation`: workflows and agents;
   - `atome-migration`: imports from another tool or a CSV file;
-  - `atome-accueil`: getting to know your company, and keeping Atome's
+  - `atome-onboarding`: getting to know your company, and keeping Atome's
     context up to date;
-  - `atome-construire`: what Atome can do, and the rules to read before a
+  - `atome-guide`: what Atome can do, and the rules to read before a
     change;
-  - `atome-retour`: telling Atome's team what did not work, in at most
+  - `atome-feedback`: telling Atome's team what did not work, in at most
     three short reports that Claude shows you and sends only on your yes;
   - `atome-board`: keeping Atome's agent board up to date while Claude
     works, when your workspace has the board on.
