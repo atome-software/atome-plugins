@@ -1,5 +1,5 @@
 ---
-name: atome-construire
+name: atome-guide
 description: Answer a question about what Atome can do and how, without changing anything, and give the rules to read before any change through Atome's connector. Fields and their 22 types, relations, lookups, rollups, formulas, views, pages, forms, workflows, agents, access, the company brain. « C'est quoi la différence entre un lookup et un rollup ? », « quels types de champs existent ? », « est-ce qu'une formule peut calculer une date ? », « peut-on filtrer une vue par l'utilisateur connecté ? », « un workflow peut-il envoyer un mail ? ». Use it for any question about Atome, and read it again before each change of an Atome app.
 ---
 
@@ -78,5 +78,5 @@ engineers, not settled; say so when you rely on it.
 ## When a tool fails
 
 When an Atome tool fails or needs a workaround, offer to report it to
-Atome's team with `report_issue`, through the atome-retour skill: drafted,
+Atome's team with `report_issue`, through the atome-feedback skill: drafted,
 shown, and sent only on their yes, never with their data.

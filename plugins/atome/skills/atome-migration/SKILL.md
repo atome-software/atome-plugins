@@ -28,7 +28,7 @@ so early, and point them to Atome's support.
    your answers beyond a few examples.
 3. **Where it goes.** Each file finds its collection (one that exists, or a
    new one, created first with the atome-interface skill), each column its
-   field, in Atome's types (the atome-construire skill, `reference/fields.md`).
+   field, in Atome's types (the atome-guide skill, `reference/fields.md`).
    `describe_collection` with `raw: true` says what each field accepts and
    `match_on`, the keys rows can be matched on.
 4. **A key for re-runs.** The collection gets a unique text field
@@ -83,5 +83,5 @@ The same refusal twice, or one the field rules do not explain: tell them
 plainly what is blocked, and offer the consultant route for this import.
 
 When an Atome tool fails or needs a workaround, offer to report it to
-Atome's team with `report_issue`, through the atome-retour skill: drafted,
+Atome's team with `report_issue`, through the atome-feedback skill: drafted,
 shown, and sent only on their yes, never with their data.

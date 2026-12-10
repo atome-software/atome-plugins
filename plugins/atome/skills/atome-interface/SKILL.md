@@ -20,14 +20,14 @@ script.
 
 1. **The connection and the workspace**: `list_workspaces` first, before
    any other Atome tool. If Atome's tools are not there or the connection is
-   missing, give the one connect step of the atome-accueil skill ("The
+   missing, give the one connect step of the atome-onboarding skill ("The
    connection"), in one message, and nothing else. One workspace is theirs:
    never ask. If the connection reaches several, ask which one once. Then
    pass its slug as `workspace` to every call, the first read included,
    even when there is only one.
 2. **What Atome already knows of their company**: read `company/profile.md`
    with `read_brain_file`. If it is missing or thin, do the welcome first
-   (the atome-accueil skill), in a few questions, then come back to the
+   (the atome-onboarding skill), in a few questions, then come back to the
    request.
 3. **The grammar of what you touch**, before writing. Atome publishes it,
    without a key, at https://api.atome.sh/docs/atome-grammar: read `https://api.atome.sh/docs/atome-grammar/version` first and say which build you
@@ -38,7 +38,7 @@ script.
    list is `https://api.atome.sh/docs/atome-grammar/llms.txt`). If a read fails, say so plainly and stop: never
    write from memory. Then Atome's interface-building playbook
    (`load_playbook` without an id lists them; load the one for pages and
-   views). For the rules that have bitten before: the atome-construire skill
+   views). For the rules that have bitten before: the atome-guide skill
    and its reference files (`fields.md`, `views-pages-forms.md`,
    `access-and-context.md`).
 
@@ -137,7 +137,7 @@ make them approve each write.
 
 1. **Read live** what already exists, so nothing is created twice. Ask only
    what Atome and their profile do not settle, three questions at most, the
-   recommended answer first (the atome-accueil skill, "Before a build").
+   recommended answer first (the atome-onboarding skill, "Before a build").
 2. **Write the whole plan in your message**, short, grouped in three to six
    lines, for example:
 
@@ -155,7 +155,7 @@ make them approve each write.
    name, an error the grammar does not cover. Ask, in plain words, then go on.
 5. **At the end**: what was built, where to see it, what can be undone and
    how. Then offer to write what was built and decided back to Atome (the
-   atome-accueil skill, "Writing back to Atome").
+   atome-onboarding skill, "Writing back to Atome").
 
 ## What Claude does not do here
 
@@ -172,5 +172,5 @@ words what is blocked. Big builds and large imports go through an Atome
 consultant: say so, and point them to Atome's support.
 
 When an Atome tool fails or needs a workaround, offer to report it to
-Atome's team with `report_issue`, through the atome-retour skill: drafted,
+Atome's team with `report_issue`, through the atome-feedback skill: drafted,
 shown, and sent only on their yes, never with their data.
