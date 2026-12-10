@@ -1,13 +1,18 @@
 ---
 name: atome-board
-description: Keep Atome's agent board up to date while you work, through Atome's check_in tool. Only when the Atome connector offers check_in; without it, this skill does nothing. At the start of a stretch of work, find the Atome record it is about and check in; report decisions, questions, blockers and the result as you go; pick up teammates' answers and notes from each reply. Use it whenever you start or resume work that serves a project, deal, contact, company or task in Atome.
+description: Keep the member's own agent board in Atome up to date while you work, through Atome's check_in tool, and leave contributions on the records your work produced something for. Only when the Atome connector offers check_in; without it, this skill does nothing. At the start of a stretch of work, find the Atome record it is about and check in; report decisions, questions, blockers and the result as you go; when you push, merge, open, review, deploy, send or publish something the people on a project, deal, task, contact or company should know about, leave a contribution on it. Use it whenever you start or resume work that serves a project, deal, contact, company or task in Atome.
 ---
 
 # Checking in on Atome's agent board
 
-Atome's agent board shows the team what every AI is doing for them: who
-acts, the goal, the records worked on, the state, and what was decided and
-why. You keep your own run up to date with Atome's `check_in` tool.
+Atome's agent board is the member's private journal of what you do for
+them: the goal, the records you work on, your report, your questions and
+their answers. **Only they see it.** Nobody else in the workspace does,
+admins included.
+
+What the team sees is different: a **contribution**, a one-line fact left on
+a record, such as "MR !4801 merged · Marie, with Claude". It has no free
+text. Whoever can open the record sees it.
 
 **If the Atome connector has no `check_in` tool, stop here.** The workspace
 hasn't turned the board on, and nothing below applies. The same goes when
@@ -35,21 +40,74 @@ If no record fits, don't create one. Check in without links and ask, as a
 ## While you work
 
 Check in with the `run_id`, a `kind` and a short `body` (500 characters at
-most, never a secret or a file's content):
+most, never a secret or a file's content). It's for the member:
 
 - `decision`: what you chose, what you dropped, and why
-- `question`: what you need from a person. To address it to someone, set
-  `asks` to their member id (a `member` hit of `global_search`), never a
-  name: a name makes the whole check-in fail.
+- `question`: what you need from the member. They answer when they look,
+  often Yes or No.
 - `blocked`: what stops you (CI, access, another run)
 - `progress`: only at real milestones, not after every step
 - `result` when done, `cancelled` if you stop, `error` if you can't go on
 
+`report` (Markdown) is what the member reads first: what you did, what is
+ready to send, what they must decide. It replaces the previous report.
+
+## Contributions: what the team sees
+
+When your work produces a result others on a record should know about, add
+it to that check-in's `contributions`:
+
+```
+contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
+  url: "https://gitlab.example.com/acme/app/-/merge_requests/4801",
+  records: [{ entity_type: "project", entity_id: "…" }] }]
+```
+
+- **Leave one** as soon as a result serving that record is somewhere the
+  team can open it: a merge request or pull request opened, reviewed or
+  merged, a commit pushed straight to a shared branch, a tag or release cut,
+  a deploy, an email sent or replied to outside Atome, a meeting scheduled
+  outside Atome, a document, issue or file created, updated or published
+  where others can see it.
+- **The merge request is the result** when the work goes through one: leave
+  `opened` and `merged` on it, not one `created` `commit` per push to its
+  branch.
+- **Not yet** for work only on this machine: a commit or tag that isn't
+  pushed, a file nobody else can open. Leave the contribution when you push
+  or share it.
+- **Don't** for reads, searches, plans, drafts nobody has seen, or steps of
+  the work. One contribution per result, not per check-in. Don't repeat what
+  you did through Atome's own tools (a record update, an email sent from
+  Atome): the record already shows it.
+- `verb`: sent, replied, scheduled, created, updated, opened, reviewed,
+  merged, deployed or published. `object`: email, message, meeting, document,
+  merge_request, pull_request, commit, issue, release or file. Anything else
+  is shown as a plain "contribution".
+- The usual pairs: a commit pushed to a shared branch is `created` `commit`, a tag or release
+  `published` `release`, a merge request `opened`, `reviewed` or `merged`
+  `merge_request` (`pull_request` on GitHub), a deploy `deployed` `release`.
+- `ref` is only an identifier: `!4801`, `#212`, a plain version like `v2.3`
+  or `2.3.1`, or a lowercase commit sha. Never a title, a name or an amount,
+  and no suffix (`v2.3.0-rc1` and `release-2026-12` are refused). Leave it
+  out when there is none.
+- `url` is an https link to the result, so a teammate can open it: build it
+  from the remote (`git remote get-url origin`), such as the commit, tag or
+  merge request page on GitLab or GitHub. Turn an SSH remote
+  (`git@gitlab.com:acme/app.git`) into its https page. The record shows its
+  host only, and the link loses its query and fragment.
+- `records` are the records the result serves, as found at the start. A
+  record the member can't open, or that this connection can't write, is
+  left out, and the reply says so in `contributions.dropped`.
+- A `ref` or `url` the server refuses comes back in
+  `contributions.refs_not_kept` or `urls_not_kept`. The contribution is
+  already left without it: don't send it again (a fixed `ref` would make a
+  second line).
+
 ## Answers and notes
 
-Each reply may carry answers to your questions and notes from teammates.
-Read them and act on them. Keep working on whatever doesn't wait for a
-pending question, and batch your questions near the end.
+Each reply may carry the member's answers to your questions and notes they
+wrote to you. Read them and act on them. Keep working on whatever doesn't
+wait for a pending question, and batch your questions near the end.
 
 A pending board question doesn't stop the run: keep working on what
 doesn't depend on it. This is only about the board's own questions. Every

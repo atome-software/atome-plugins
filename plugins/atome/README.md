@@ -23,8 +23,9 @@ ask before writing, read it back after.
     change;
   - `atome-feedback`: telling Atome's team what did not work, in at most
     three short reports that Claude shows you and sends only on your yes;
-  - `atome-board`: keeping Atome's agent board up to date while Claude
-    works, when your workspace has the board on.
+  - `atome-board`: keeping your own agent board in Atome up to date while
+    Claude works, and leaving a one-line contribution on the records its
+    work served, when your workspace has the board on.
 
 The same folder is ready as a plugin for Cursor and the other clients that
 read the open [Agent Plugins](https://agent-plugins.org) format:
