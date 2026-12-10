@@ -1,6 +1,6 @@
 ---
 name: atome-board
-description: Keep the member's own agent board in Atome up to date while you work, through Atome's check_in tool, and leave contributions on the records your work produced something for. Only when the Atome connector offers check_in; without it, this skill does nothing. At the start of a stretch of work, find the Atome record it is about and check in; report decisions, questions, blockers and the result as you go; when you merge, open, review, send or publish something the people on a project, deal, task, contact or company should know about, leave a contribution on it. Use it whenever you start or resume work that serves a project, deal, contact, company or task in Atome.
+description: Keep the member's own agent board in Atome up to date while you work, through Atome's check_in tool, and leave contributions on the records your work produced something for. Only when the Atome connector offers check_in; without it, this skill does nothing. At the start of a stretch of work, find the Atome record it is about and check in; report decisions, questions, blockers and the result as you go; when you push, merge, open, review, deploy, send or publish something the people on a project, deal, task, contact or company should know about, leave a contribution on it. Use it whenever you start or resume work that serves a project, deal, contact, company or task in Atome.
 ---
 
 # Checking in on Atome's agent board
@@ -11,7 +11,7 @@ their answers. **Only they see it.** Nobody else in the workspace does,
 admins included.
 
 What the team sees is different: a **contribution**, a one-line fact left on
-a record, such as "MR !4801 merged · Freddy, with Claude". It has no free
+a record, such as "MR !4801 merged · Marie, with Claude". It has no free
 text. Whoever can open the record sees it.
 
 **If the Atome connector has no `check_in` tool, stop here.** The workspace
@@ -64,10 +64,14 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
 ```
 
 - **Leave one** as soon as a result serving that record is somewhere the
-  team can open it: a commit or tag pushed, a merge request or pull request
-  opened, reviewed or merged, a release cut, a deploy, an email sent or
-  replied to outside Atome, a meeting scheduled, a document, issue or file
-  created, updated or published where others can see it.
+  team can open it: a merge request or pull request opened, reviewed or
+  merged, a commit pushed straight to a shared branch, a tag or release cut,
+  a deploy, an email sent or replied to outside Atome, a meeting scheduled
+  outside Atome, a document, issue or file created, updated or published
+  where others can see it.
+- **The merge request is the result** when the work goes through one: leave
+  `opened` and `merged` on it, not one `created` `commit` per push to its
+  branch.
 - **Not yet** for work only on this machine: a commit or tag that isn't
   pushed, a file nobody else can open. Leave the contribution when you push
   or share it.
@@ -79,17 +83,25 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
   merged, deployed or published. `object`: email, message, meeting, document,
   merge_request, pull_request, commit, issue, release or file. Anything else
   is shown as a plain "contribution".
-- The usual pairs: a pushed commit is `created` `commit`, a tag or release
+- The usual pairs: a commit pushed to a shared branch is `created` `commit`, a tag or release
   `published` `release`, a merge request `opened`, `reviewed` or `merged`
   `merge_request` (`pull_request` on GitHub), a deploy `deployed` `release`.
-- `ref` is only an identifier: `!4801`, `#212`, `v2.3` or a commit sha.
-  Never a title, a name or an amount. Leave it out when there is none.
+- `ref` is only an identifier: `!4801`, `#212`, a plain version like `v2.3`
+  or `2.3.1`, or a lowercase commit sha. Never a title, a name or an amount,
+  and no suffix (`v2.3.0-rc1` and `release-2026-12` are refused). Leave it
+  out when there is none.
 - `url` is an https link to the result, so a teammate can open it: build it
   from the remote (`git remote get-url origin`), such as the commit, tag or
-  merge request page on GitLab or GitHub. The record shows its host only.
+  merge request page on GitLab or GitHub. Turn an SSH remote
+  (`git@gitlab.com:acme/app.git`) into its https page. The record shows its
+  host only, and the link loses its query and fragment.
 - `records` are the records the result serves, as found at the start. A
   record the member can't open, or that this connection can't write, is
   left out, and the reply says so in `contributions.dropped`.
+- A `ref` or `url` the server refuses comes back in
+  `contributions.refs_not_kept` or `urls_not_kept`. The contribution is
+  already left without it: don't send it again (a fixed `ref` would make a
+  second line).
 
 ## Answers and notes
 
