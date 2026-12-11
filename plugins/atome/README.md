@@ -33,8 +33,15 @@ read the open [Agent Plugins](https://agent-plugins.org) format:
 and `.mcp.json`, with the same seven skills. It works in Cursor once Atome
 accepts Cursor's sign-in.
 
-Nothing runs on your computer: no hooks, no scripts, no executables, no
-keys, no downloads. The plugin itself stores nothing; what Claude reads or
+In Claude Code, the plugin also shows a band above the prompt naming the
+Atome record the session works on, with a link to it, and whether the work
+has checked in. It only reads what Atome's own tools answered in the session:
+it calls nothing, sends nothing and stores nothing outside the session.
+**Work on it in Claude Code**, on a task in Atome, opens a session started
+with `/atome:work_on`.
+
+Nothing else runs on your computer: no scripts, no executables, no keys, no
+downloads. The plugin itself stores nothing; what Claude reads or
 writes in your app goes only through Atome's connector, and a file you
 share for an import is read in the conversation.
 

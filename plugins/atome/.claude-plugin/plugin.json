@@ -1,6 +1,6 @@
 {
   "name": "atome",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Build your Atome app in your own words: fields, views, pages, forms, automations, data imports. Construisez votre app Atome avec vos mots.",
   "author": {
     "name": "Atome",
@@ -17,5 +17,6 @@
     "mcp"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "privacyPolicyUrl": "https://atome.sh/privacy"
+  "privacyPolicyUrl": "https://atome.sh/privacy",
+  "types": "./types/index.d.ts"
 }

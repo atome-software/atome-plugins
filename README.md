@@ -36,7 +36,7 @@ accepts Cursor's sign-in.
 ## Connector
 
 [https://api.atome.sh/mcp](https://api.atome.sh/mcp), Atome's remote MCP server. Nothing runs on your
-computer: no hooks, no scripts, no keys. More in
+computer but a band in Claude Code that shows the Atome record a session works on: no scripts, no keys. More in
 [the plugin's README](plugins/atome/README.md).
 
 ## License

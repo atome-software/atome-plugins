@@ -24,6 +24,10 @@ other Atome call, so each check-in lands in the workspace of its run.
 
 ## Start
 
+When the session began with Atome's `work_on` prompt (`/atome:work_on`), the
+record is already read and the prompt says whether you have a run open on it:
+follow it, and skip step 1.
+
 1. Find the record the work is about (`search_records`, `global_search` or
    `read_record`): a project, a deal, a contact, a company or a task.
 2. Call `check_in` with a short `title`, the `goal`, a `label` (a short tag
