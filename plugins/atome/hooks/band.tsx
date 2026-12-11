@@ -43,8 +43,8 @@ export const register: Register = (on) => {
     const data = dataOf(ran.result);
     if (data === null) return ran;
 
-    if (e.tool.endsWith('__read_record') && typeof data.link === 'string') {
-      const link = data.link;
+    if (e.tool.endsWith('__read_record') && typeof data.atome_url === 'string') {
+      const link = data.atome_url;
       await update($, workOn, (current): WorkOn =>
         current?.link === link
           ? current

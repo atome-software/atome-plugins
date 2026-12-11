@@ -22,7 +22,7 @@ const answer = (data: unknown) => ({
 test('the band names the record read, then its check-in', async ($, on) => {
   on('tool.call', (_, e) =>
     e.tool.endsWith('__read_record')
-      ? answer({ title: 'Fix CSV export', link: 'https://app.atome.sh/atome/records/task/t1' })
+      ? answer({ title: 'Fix CSV export', atome_url: 'https://app.atome.sh/atome/records/task/t1' })
       : answer({ run_id: 'r1', contributions: { left: 1 } }),
   );
 
