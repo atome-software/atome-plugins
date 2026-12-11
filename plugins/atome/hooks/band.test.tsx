@@ -19,6 +19,27 @@ const answer = (data: unknown) => ({
   result: { content: [{ type: 'text', text: JSON.stringify({ data, errors: [] }) }] },
 });
 
+// What the engine hands the hook for an MCP tool isn't pinned down: try each shape.
+const SHAPES = {
+  'content blocks under content': (envelope: string) => ({ content: [{ type: 'text', text: envelope }] }),
+  'bare content blocks': (envelope: string) => [{ type: 'text', text: envelope }],
+  'the JSON text': (envelope: string) => envelope,
+} as const;
+
+for (const [shape, wrap] of Object.entries(SHAPES)) {
+  test(`the band reads read_record's answer given as ${shape}`, async ($, on) => {
+    const envelope = JSON.stringify({
+      data: { record: { title: 'Fix CSV export' }, atome_url: 'https://app.atome.sh/atome/records/task/t1' },
+      errors: null,
+    });
+    on('tool.call', () => ({ result: wrap(envelope) }));
+    await $.tool.call({ tool: 'mcp__plugin_atome_atome__read_record', id: 't1' });
+    const band = await $.ui.mount({ ...BAND, surface: 'terminal' });
+    expect((await band.find({ type: 'Text', text: /not checked in/ }))?.text).toContain('not checked in');
+    await band.unmount();
+  });
+}
+
 test('the band names the record read, then its check-in', async ($, on) => {
   on('tool.call', (_, e) =>
     e.tool.endsWith('__read_record')
