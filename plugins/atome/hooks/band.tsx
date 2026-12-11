@@ -14,19 +14,37 @@ const ATOME_TOOL = /^mcp__.*atome.*__(read_record|check_in)$/;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The `data` of an Atome tool's `{ data, errors }` answer, from an MCP result's text or as is. */
-const dataOf = (result: unknown): Record<string, unknown> | null => {
-  const content = isObject(result) && Array.isArray(result.content) ? result.content : null;
-  const text = content?.find((block) => isObject(block) && typeof block.text === 'string');
-  let envelope: unknown = result;
-  if (isObject(text) && typeof text.text === 'string') {
-    try {
-      envelope = JSON.parse(text.text);
-    } catch {
-      return null;
-    }
+/** The JSON in a text, or null. */
+const parsed = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
-  return isObject(envelope) && isObject(envelope.data) ? envelope.data : null;
+};
+
+/**
+ * The `data` of an Atome tool's `{ data, errors }` answer, whatever shape the engine hands the
+ * hook an MCP result in: the JSON text itself, content blocks (bare or under `content`), the
+ * server's `structuredContent`, or the envelope as is.
+ */
+const dataOf = (result: unknown, text?: string): Record<string, unknown> | null => {
+  const candidates: unknown[] = [result];
+  if (typeof result === 'string') candidates.push(parsed(result));
+  const blocks = Array.isArray(result)
+    ? result
+    : isObject(result) && Array.isArray(result.content)
+      ? result.content
+      : [];
+  for (const block of blocks) {
+    if (isObject(block) && typeof block.text === 'string') candidates.push(parsed(block.text));
+  }
+  if (isObject(result)) candidates.push(result.structuredContent);
+  if (text !== undefined) candidates.push(parsed(text));
+  for (const candidate of candidates) {
+    if (isObject(candidate) && isObject(candidate.data)) return candidate.data;
+  }
+  return null;
 };
 
 const titleOf = (data: Record<string, unknown>): string | null => {
@@ -40,7 +58,7 @@ export const register: Register = (on) => {
   on('tool.call', { tool: ATOME_TOOL }, async ($, e, next) => {
     const ran = await next(e);
     if (ran.deny !== undefined || ran.isError === true) return ran;
-    const data = dataOf(ran.result);
+    const data = dataOf(ran.result, ran.text);
     if (data === null) return ran;
 
     if (e.tool.endsWith('__read_record') && typeof data.atome_url === 'string') {
