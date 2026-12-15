@@ -11,8 +11,8 @@ their answers. **Only they see it.** Nobody else in the workspace does,
 admins included.
 
 What the team sees is different: a **contribution**, a one-line fact left on
-a record, such as "MR !4801 merged · Marie, with Claude". It has no free
-text. Whoever can open the record sees it.
+a record, such as "MR !4801 merged · Marie". It names the member, never the
+AI tool. It has no free text. Whoever can open the record sees it.
 
 **If the Atome connector has no `check_in` tool, stop here.** The workspace
 hasn't turned the board on, and nothing below applies. The same goes when
@@ -47,8 +47,10 @@ Check in with the `run_id`, a `kind` and a short `body` (500 characters at
 most, never a secret or a file's content). It's for the member:
 
 - `decision`: what you chose, what you dropped, and why
-- `question`: what you need from the member. They answer when they look,
-  often Yes or No.
+- `question`: what you need from the member. Pass up to three `answers`,
+  each 1 to 3 words naming what happens ("Accept Thursday", "Keep
+  Tuesday"), the one you recommend first. Never Yes / No: the board shows
+  them as buttons. The member can still reply in a sentence.
 - `blocked`: what stops you (CI, access, another run)
 - `progress`: only at real milestones, not after every step
 - `result` when done, `cancelled` if you stop, `error` if you can't go on
@@ -99,6 +101,11 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
   merge request page on GitLab or GitHub. Turn an SSH remote
   (`git@gitlab.com:acme/app.git`) into its https page. The record shows its
   host only, and the link loses its query and fragment.
+- **A contribution on a task moves its status forward**: `opened` or
+  `created` → in progress; `merged`, `deployed`, or a `published` release →
+  done. Never back, and only when the member may edit the task; the reply
+  says what moved in `contributions.tasks`. Don't also call `update_record`
+  for that status.
 - `records` are the records the result serves, as found at the start. A
   record the member can't open, or that this connection can't write, is
   left out, and the reply says so in `contributions.dropped`.

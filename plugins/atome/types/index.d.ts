@@ -12,6 +12,13 @@ export type WorkOn = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'atome': { workOn: WorkOn | null; isHidden: boolean };
+    'atome': {
+      workOn: WorkOn | null;
+      isHidden: boolean;
+      /** This session called check_in: no reminder. */
+      hasCheckedIn: boolean;
+      /** The check-in reminder was given once this session. */
+      wasReminded: boolean;
+    };
   }
 }
