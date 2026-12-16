@@ -61,3 +61,85 @@ test('the band names the record read, then its check-in', async ($, on) => {
   expect((await done.find({ type: 'Text', text: /result/ }))?.text).toContain('1 result(s) left');
   await done.unmount();
 });
+
+test('check_in carries where this session lives; the model never writes it', async ($, on) => {
+  const sent: unknown[] = [];
+  on('tool.call', (_, e) => {
+    sent.push(e);
+    return answer({ run_id: 'r1' });
+  });
+  on('env.get', (_, e) => ({ value: e.name === 'CLAUDE_CODE_HOST_SESSION_ID' ? 'local_abc' : undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'Fix CSV export' });
+  const [call] = sent;
+  expect(call).toMatchObject({
+    client_session: {
+      session_id: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6',
+      desktop_session_id: 'local_abc',
+    },
+  });
+});
+
+test('the first Atome call of a session that has not checked in reminds the model, once', async ($, on) => {
+  on('tool.call', () => answer({ ok: true }));
+  const first = await $.tool.call({ tool: 'mcp__plugin_atome_atome__search_records', query: 'x' });
+  expect(first.context?.join(' ') ?? '').toContain("hasn't checked in");
+  const second = await $.tool.call({ tool: 'mcp__plugin_atome_atome__search_records', query: 'y' });
+  expect(second.context ?? []).toEqual([]);
+});
+
+test('no reminder once the session has checked in', async ($, on) => {
+  on('tool.call', () => answer({ run_id: 'r1' }));
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'Fix CSV export' });
+  const after = await $.tool.call({ tool: 'mcp__plugin_atome_atome__search_records', query: 'x' });
+  expect(after.context ?? []).toEqual([]);
+});
+
+test("the model's own client_session is replaced by the session's", async ($, on) => {
+  const sent: unknown[] = [];
+  on('tool.call', (_, e) => {
+    sent.push(e);
+    return answer({ run_id: 'r1' });
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await $.tool.call({
+    tool: 'mcp__plugin_atome_atome__check_in',
+    title: 'x',
+    client_session: { session_id: 'made-up', desktop_session_id: 'local_someone_else' },
+  });
+  expect(sent[0]).toMatchObject({
+    client_session: { session_id: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' },
+  });
+  expect(JSON.stringify(sent[0])).not.toContain('local_someone_else');
+});
+
+test('a failed first call keeps the reminder for the next one', async ($, on) => {
+  let calls = 0;
+  on('tool.call', () => {
+    calls += 1;
+    return calls === 1
+      ? { isError: true, result: { content: [{ type: 'text', text: 'bad input' }] } }
+      : answer({ ok: true });
+  });
+  const failed = await $.tool.call({ tool: 'mcp__plugin_atome_atome__search_records', query: 'x' });
+  expect(failed.context ?? []).toEqual([]);
+  const next = await $.tool.call({ tool: 'mcp__plugin_atome_atome__search_records', query: 'y' });
+  expect(next.context?.join(' ') ?? '').toContain("hasn't checked in");
+});
+
+test('an Atome tool runs once when the band cannot read its answer', async ($, on) => {
+  let runs = 0;
+  on('tool.call', () => {
+    runs += 1;
+    // An answer the band can't read: it parses nothing and must not retry the call.
+    return { result: { content: [{ type: 'text', text: '{"data":' }] } };
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__send_email', to: 'a@b.c' });
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
+  expect(runs).toBe(2);
+});
