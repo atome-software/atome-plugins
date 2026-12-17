@@ -6,8 +6,8 @@ description: Keep the member's own agent board in Atome up to date while you wor
 # Checking in on Atome's agent board
 
 Atome's agent board is the member's private journal of what you do for
-them: the goal, the records you work on, your report, your questions and
-their answers. **Only they see it.** Nobody else in the workspace does,
+them: the goal, the records you work on, your report and what you are
+waiting on them for. **Only they see it.** Nobody else in the workspace does,
 admins included.
 
 What the team sees is different: a **contribution**, a one-line fact left on
@@ -47,10 +47,9 @@ Check in with the `run_id`, a `kind` and a short `body` (500 characters at
 most, never a secret or a file's content). It's for the member:
 
 - `decision`: what you chose, what you dropped, and why
-- `question`: what you need from the member. Pass up to three `answers`,
-  each 1 to 3 words naming what happens ("Accept Thursday", "Keep
-  Tuesday"), the one you recommend first. Never Yes / No: the board shows
-  them as buttons. The member can still reply in a sentence.
+- `question`: what you need from the member. Check it in **when you ask it in
+  this session**, not before: that is where they answer. The board only shows
+  that you are waiting, with a link to this session.
 - `blocked`: what stops you (CI, access, another run)
 - `progress`: only at real milestones, not after every step
 - `result` when done, `cancelled` if you stop, `error` if you can't go on
@@ -114,13 +113,25 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
   already left without it: don't send it again (a fixed `ref` would make a
   second line).
 
-## Answers and notes
+## Questions
 
-Each reply may carry the member's answers to your questions and notes they
-wrote to you. Read them and act on them. Keep working on whatever doesn't
-wait for a pending question, and batch your questions near the end.
+The member answers in this session, never on the board. While questions
+wait, each reply lists them in `open_questions`, as `{ id, question }`. On
+your next check-in (make one if the work goes on), pass every one they have
+answered, or the board keeps saying you need them:
 
-A pending board question doesn't stop the run: keep working on what
-doesn't depend on it. This is only about the board's own questions. Every
-rule of the other Atome skills still holds, asking before a write
+```
+answered: ["<id>", "<id>"]
+```
+
+`result`, `cancelled` and `error` close every open question.
+
+If `open_questions` lists one you haven't asked in this session (the run was
+resumed, or began in another session), ask it now, or pass its id in
+`answered` if it no longer applies.
+
+A pending question doesn't stop the run: keep working on what doesn't
+depend on it. Hold your questions and ask them together near the end, each
+checked in at that moment. This is only about the board's own questions.
+Every rule of the other Atome skills still holds, asking before a write
 included.
