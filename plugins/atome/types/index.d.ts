@@ -19,6 +19,8 @@ declare module 'claude-code' {
       hasCheckedIn: boolean;
       /** The check-in reminder was given once this session. */
       wasReminded: boolean;
+      /** The run and session whose ids Atome has: they are sent once. */
+      sessionSentFor: string | null;
     };
   }
 }

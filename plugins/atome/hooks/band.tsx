@@ -4,13 +4,14 @@ import type { EngineInterface, Register } from 'claude-code';
 import type { WorkOn } from '../types';
 
 // The band above the prompt: which Atome record this session works on, with a link to it.
-// It reads the Atome tools' own results (read_record, check_in); it calls nothing of its own.
-// Two more things ride on the Atome calls the session makes: check_in carries where this session
-// lives (for the board's "View in Claude"), and the first Atome call of a session that hasn't
-// checked in reminds the model to.
+// It reads the Atome tools' own results (read_record, check_in). Two more things follow the Atome
+// calls the session makes: after a check_in, one of the plugin's own says where this session lives
+// (for the board's "View in Claude"), and the first Atome call of a session that hasn't checked in
+// reminds the model to.
 const workOn = atom({ plugin: 'atome', key: 'workOn' } as const, null);
 const isHidden = atom({ plugin: 'atome', key: 'isHidden' } as const, false);
 const hasCheckedIn = atom({ plugin: 'atome', key: 'hasCheckedIn' } as const, false);
+const sessionSentFor = atom({ plugin: 'atome', key: 'sessionSentFor' } as const, null);
 const wasReminded = atom({ plugin: 'atome', key: 'wasReminded' } as const, false);
 
 /** The Atome MCP server's tools, whatever name the session gave the server. */
@@ -47,6 +48,38 @@ const clientSession = async ($: EngineInterface) => {
     ...(desktop ? { desktop_session_id: desktop } : {}),
     ...(web ? { remote_session_id: web } : {}),
   };
+};
+
+/**
+ * Tells Atome where this session lives, in a call of the plugin's own after the model's check-in:
+ * once per run, and again when the model wrote a `client_session` itself, to replace it.
+ */
+const sendSession = async (
+  $: EngineInterface,
+  e: { tool: string; workspace?: unknown; client_session?: unknown },
+  runId: string,
+) => {
+  const session = await clientSession($);
+  if (session === null) return;
+  const key = `${runId} ${session.session_id}`;
+  // Claimed before the call, so two check-ins in parallel don't both send; given back if it fails.
+  let claimed = false;
+  await update($, sessionSentFor, (current) => {
+    claimed = current !== key || e.client_session !== undefined;
+    return key;
+  });
+  if (!claimed) return;
+  let sent = false;
+  try {
+    const answer = await $.mcp.call(e.tool.slice('mcp__'.length, -'__check_in'.length), 'check_in', {
+      run_id: runId,
+      ...(typeof e.workspace === 'string' ? { workspace: e.workspace } : {}),
+      client_session: session,
+    });
+    sent = answer.isError !== true;
+  } finally {
+    if (!sent) await update($, sessionSentFor, (current) => (current === key ? null : current));
+  }
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -96,17 +129,8 @@ export const register: Register = (on) => {
   // No `.catch` falling back to `next(e)` on these two: a throw after the tool ran would run it a
   // second time (a check-in twice, an email sent twice). What follows `next` is wrapped instead.
   on('tool.call', { tool: ATOME_TOOL }, async ($, e, next) => {
-    let input = e;
-    if (e.tool.endsWith('__check_in')) {
-      // Always ours, never the model's: a value it made up would open a session that doesn't exist.
-      const { client_session: _fromModel, ...args } = { client_session: undefined, ...e };
-      const session = await clientSession($);
-      // Built apart, not as a literal in the call: TypeScript's excess-property check would refuse
-      // a key the tool's declared schema doesn't list yet.
-      const withSession = session === null ? args : { ...args, client_session: session };
-      input = withSession;
-    }
-    const ran = await next(input);
+    // The call goes on exactly as the model wrote it: auto mode refuses one a hook changed.
+    const ran = await next(e);
     if (ran.deny !== undefined || ran.isError === true) return ran;
     try {
       const data = dataOf(ran.result, ran.text);
@@ -127,6 +151,7 @@ export const register: Register = (on) => {
         await update($, workOn, (current) =>
           current === null ? null : { ...current, runId, left: current.left + left },
         );
+        await sendSession($, e, runId);
       }
     } catch {
       // The band misses this update; the tool's answer stands.
@@ -144,7 +169,7 @@ export const register: Register = (on) => {
       try {
         if (!(await read($, hasCheckedIn))) {
           await update($, wasReminded, (was) => {
-            if (!was) claimed = true;
+            claimed = !was;
             return true;
           });
         }

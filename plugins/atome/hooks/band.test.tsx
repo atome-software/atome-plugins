@@ -62,22 +62,68 @@ test('the band names the record read, then its check-in', async ($, on) => {
   await done.unmount();
 });
 
-test('check_in carries where this session lives; the model never writes it', async ($, on) => {
-  const sent: unknown[] = [];
+test("the model's check_in goes on untouched; the plugin sends the session itself, once", async ($, on) => {
+  const model: unknown[] = [];
+  const own: unknown[] = [];
   on('tool.call', (_, e) => {
-    sent.push(e);
+    model.push(e);
     return answer({ run_id: 'r1' });
+  });
+  on('mcp.call', (_, e) => {
+    own.push(e);
+    return { value: { content: [{ type: 'text', text: '{}' }], isError: false } };
   });
   on('env.get', (_, e) => ({ value: e.name === 'CLAUDE_CODE_HOST_SESSION_ID' ? 'local_abc' : undefined }));
   on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
-  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'Fix CSV export' });
-  const [call] = sent;
-  expect(call).toMatchObject({
-    client_session: {
-      session_id: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6',
-      desktop_session_id: 'local_abc',
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'Fix CSV export', workspace: 'atome' });
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'Going on' });
+  expect(JSON.stringify(model)).not.toContain('client_session');
+  expect(own.length).toBe(1);
+  expect(own[0]).toMatchObject({
+    server: 'plugin_atome_atome',
+    tool: 'check_in',
+    args: {
+      run_id: 'r1',
+      workspace: 'atome',
+      client_session: { session_id: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6', desktop_session_id: 'local_abc' },
     },
   });
+});
+
+test('two check-ins in parallel send the session once', async ($, on) => {
+  let sends = 0;
+  on('tool.call', () => answer({ run_id: 'r1' }));
+  on('mcp.call', () => {
+    sends += 1;
+    return { value: { content: [], isError: false } };
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await Promise.all([
+    $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'a' }),
+    $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'b' }),
+  ]);
+  expect(sends).toBe(1);
+});
+
+test("a failed send leaves the model's check-in alone and is tried again", async ($, on) => {
+  let sends = 0;
+  let runs = 0;
+  on('tool.call', () => {
+    runs += 1;
+    return answer({ run_id: 'r1' });
+  });
+  on('mcp.call', () => {
+    sends += 1;
+    return { value: { content: [], isError: true } };
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  const first = await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
+  expect(first.isError ?? false).toBe(false);
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'y' });
+  expect(runs).toBe(2);
+  expect(sends).toBe(2);
 });
 
 test('the first Atome call of a session that has not checked in reminds the model, once', async ($, on) => {
@@ -97,23 +143,23 @@ test('no reminder once the session has checked in', async ($, on) => {
   expect(after.context ?? []).toEqual([]);
 });
 
-test("the model's own client_session is replaced by the session's", async ($, on) => {
-  const sent: unknown[] = [];
-  on('tool.call', (_, e) => {
-    sent.push(e);
-    return answer({ run_id: 'r1' });
+test("a client_session the model made up is replaced by the session's", async ($, on) => {
+  const own: unknown[] = [];
+  on('tool.call', () => answer({ run_id: 'r1' }));
+  on('mcp.call', (_, e) => {
+    own.push(e);
+    return { value: { content: [], isError: false } };
   });
   on('env.get', () => ({ value: undefined }));
   on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
   await $.tool.call({
     tool: 'mcp__plugin_atome_atome__check_in',
-    title: 'x',
-    client_session: { session_id: 'made-up', desktop_session_id: 'local_someone_else' },
+    run_id: 'r1',
+    client_session: { session_id: 'made-up' },
   });
-  expect(sent[0]).toMatchObject({
-    client_session: { session_id: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' },
-  });
-  expect(JSON.stringify(sent[0])).not.toContain('local_someone_else');
+  expect(own.length).toBe(2);
+  expect(JSON.stringify(own)).not.toContain('made-up');
 });
 
 test('a failed first call keeps the reminder for the next one', async ($, on) => {
