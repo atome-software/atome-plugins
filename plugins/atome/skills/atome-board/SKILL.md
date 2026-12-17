@@ -47,9 +47,9 @@ Check in with the `run_id`, a `kind` and a short `body` (500 characters at
 most, never a secret or a file's content). It's for the member:
 
 - `decision`: what you chose, what you dropped, and why
-- `question`: what you need from the member. **Ask it in this session too**:
-  that is where they answer. The board only shows that you are waiting, with
-  a link back here.
+- `question`: what you need from the member. Check it in **when you ask it in
+  this session**, not before: that is where they answer. The board only shows
+  that you are waiting, with a link to this session.
 - `blocked`: what stops you (CI, access, another run)
 - `progress`: only at real milestones, not after every step
 - `result` when done, `cancelled` if you stop, `error` if you can't go on
@@ -115,13 +115,23 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
 
 ## Questions
 
-The member answers here, never on the board. While one waits, each reply
-lists it in `open_questions` with its id. Once they have answered, pass that
-id in `answered` on your next check-in (make one if the work goes on), or
-the board keeps saying you need them. `result`, `cancelled` and `error` close
-every open question.
+The member answers in this session, never on the board. While questions
+wait, each reply lists them in `open_questions`, as `{ id, question }`. On
+your next check-in (make one if the work goes on), pass every one they have
+answered, or the board keeps saying you need them:
+
+```
+answered: ["<id>", "<id>"]
+```
+
+`result`, `cancelled` and `error` close every open question.
+
+If `open_questions` lists one you haven't asked in this session (the run was
+resumed, or began in another session), ask it now, or pass its id in
+`answered` if it no longer applies.
 
 A pending question doesn't stop the run: keep working on what doesn't
-depend on it, and batch your questions near the end. This is only about the
-board's own questions. Every rule of the other Atome skills still holds,
-asking before a write included.
+depend on it. Hold your questions and ask them together near the end, each
+checked in at that moment. This is only about the board's own questions.
+Every rule of the other Atome skills still holds, asking before a write
+included.
