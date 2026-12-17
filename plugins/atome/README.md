@@ -35,12 +35,13 @@ accepts Cursor's sign-in.
 
 In Claude Code, the plugin also shows a band above the prompt naming the
 Atome record the session works on, with a link to it, and whether the work
-has checked in. It reads what Atome's own tools answered in the session and
-calls nothing of its own. Two things ride on Atome calls Claude already
-makes: `check_in` carries this session's ids (the session's own, and the
-desktop or web app's when there is one), so your agent board can open the
-session again ("View in Claude"); and the session's first Atome call
-reminds Claude to check in, once.
+has checked in. It reads what Atome's own tools answered in the session.
+It does two more things: after Claude checks in, it makes one `check_in`
+call of its own with this session's ids (the session's own, and the desktop
+or web app's when there is one), so your agent board can open the session
+again ("View in Claude"); and on the session's first Atome call it reminds
+Claude to check in, once. It never changes a call Claude makes.
+
 **Work on it in Claude Code**, on a task in Atome, opens a session started
 with `/atome:work_on`.
 
