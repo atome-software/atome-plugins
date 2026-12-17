@@ -62,14 +62,24 @@ const sendSession = async (
   const session = await clientSession($);
   if (session === null) return;
   const key = `${runId} ${session.session_id}`;
-  if ((await read($, sessionSentFor)) === key && e.client_session === undefined) return;
-  const server = e.tool.slice('mcp__'.length, -'__check_in'.length);
-  const sent = await $.mcp.call(server, 'check_in', {
-    run_id: runId,
-    ...(typeof e.workspace === 'string' ? { workspace: e.workspace } : {}),
-    client_session: session,
+  // Claimed before the call, so two check-ins in parallel don't both send; given back if it fails.
+  let claimed = false;
+  await update($, sessionSentFor, (current) => {
+    claimed = current !== key || e.client_session !== undefined;
+    return key;
   });
-  if (sent.isError !== true) await update($, sessionSentFor, () => key);
+  if (!claimed) return;
+  let sent = false;
+  try {
+    const answer = await $.mcp.call(e.tool.slice('mcp__'.length, -'__check_in'.length), 'check_in', {
+      run_id: runId,
+      ...(typeof e.workspace === 'string' ? { workspace: e.workspace } : {}),
+      client_session: session,
+    });
+    sent = answer.isError !== true;
+  } finally {
+    if (!sent) await update($, sessionSentFor, (current) => (current === key ? null : current));
+  }
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -159,7 +169,7 @@ export const register: Register = (on) => {
       try {
         if (!(await read($, hasCheckedIn))) {
           await update($, wasReminded, (was) => {
-            if (!was) claimed = true;
+            claimed = !was;
             return true;
           });
         }

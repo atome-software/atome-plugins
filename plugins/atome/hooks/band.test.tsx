@@ -90,6 +90,22 @@ test("the model's check_in goes on untouched; the plugin sends the session itsel
   });
 });
 
+test('two check-ins in parallel send the session once', async ($, on) => {
+  let sends = 0;
+  on('tool.call', () => answer({ run_id: 'r1' }));
+  on('mcp.call', () => {
+    sends += 1;
+    return { value: { content: [], isError: false } };
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6' }));
+  await Promise.all([
+    $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'a' }),
+    $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1', body: 'b' }),
+  ]);
+  expect(sends).toBe(1);
+});
+
 test("a failed send leaves the model's check-in alone and is tried again", async ($, on) => {
   let sends = 0;
   let runs = 0;
