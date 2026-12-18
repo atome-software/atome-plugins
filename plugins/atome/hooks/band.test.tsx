@@ -216,10 +216,11 @@ const sessionWithStore = ($: TestArgs[0], on: TestArgs[1]) => {
     store.delete(e.key);
     return { value: undefined };
   });
-  return async () => {
+  const checkIn = async () => {
     await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
     return own.at(-1)?.args?.client_session?.schedule;
   };
+  return Object.assign(checkIn, { store });
 };
 
 test("a session the desktop app's scheduled task started sends the task's name", async ($, on) => {
@@ -245,4 +246,23 @@ test('a session the member started sends no schedule, whatever comes later', asy
   await $.prompt.submit(typed('Fix the CSV export.'));
   await $.prompt.submit({ text: 'Check the deploy.', wait: false, origin: { kind: 'scheduled-trigger' } });
   expect(await checkIn()).toBe(undefined);
+});
+
+test('a typed prompt carrying the tag gives no clock: the origin decides', async ($, on) => {
+  const checkIn = sessionWithStore($, on);
+  await $.prompt.submit(typed('<scheduled-task name="weekly-summary">\nSum up the week.'));
+  expect(await checkIn()).toBe(undefined);
+});
+
+test('the newest 200 sessions are remembered, and nothing else in the store is touched', async ($, on) => {
+  const checkIn = sessionWithStore($, on);
+  for (let i = 0; i < 200; i += 1) checkIn.store.set(`schedule:old-${i}`, { scheduled: false, name: null });
+  checkIn.store.set('other', 1);
+  await $.prompt.submit(typed('Fix the CSV export.'));
+  const kept = [...checkIn.store.keys()].filter((key) => key.startsWith('schedule:'));
+  expect(kept.length).toBe(200);
+  expect(kept.includes('schedule:old-0')).toBe(false);
+  expect(kept.includes('schedule:old-1')).toBe(true);
+  expect(kept.includes(`schedule:${SESSION}`)).toBe(true);
+  expect(checkIn.store.get('other')).toBe(1);
 });

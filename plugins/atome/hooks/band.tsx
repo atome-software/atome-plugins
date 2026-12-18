@@ -24,8 +24,9 @@ const CHECK_IN_REMINDER =
   'work is about.';
 
 /**
- * A scheduled task's first prompt, as the desktop app sends it (Claude Code 2.1.331): wrapped in
- * this tag, the task's id as `name`. It reaches hooks with the origin `scheduled-trigger`.
+ * A scheduled task's first prompt, as the desktop app sends it (Claude Code 2.1.331): it reaches
+ * hooks with the origin `scheduled-trigger`, wrapped in this tag, the task's id as `name`. The
+ * origin decides; the tag only gives the name (a member pasting it into a prompt gets no clock).
  */
 const SCHEDULED_TASK = /^\s*<scheduled-task\b[^>]*?\bname="([^"]*)"/;
 /** Sessions whose start is remembered (`$.store` outlives them): the newest are kept. */
@@ -68,7 +69,9 @@ const clientSession = async ($: EngineInterface) => {
 /**
  * Whether a scheduled task started this session, decided once, at its first prompt: a later one
  * (a /loop firing in a session the member started, a resume) never changes it. Kept in `$.store`
- * by session id, so a restart of the same session still knows.
+ * by session id, so a restart of the same session still knows. "First" is the first this version
+ * saw: a session that got the plugin mid-way, or whose entry was dropped for newer ones, decides
+ * on its next prompt, and a /loop firing there would give it a clock. That only costs a clock.
  */
 const noteSessionStart = async ($: EngineInterface, e: { text: string; origin?: { kind: string } }) => {
   const sessionId = await tryRead(() => $.session.id());
@@ -76,8 +79,8 @@ const noteSessionStart = async ($: EngineInterface, e: { text: string; origin?: 
   const key = scheduleKey(sessionId);
   if ((await $.store.get(key)) !== undefined) return;
   const tag = SCHEDULED_TASK.exec(e.text);
-  const scheduled = tag !== null || e.origin?.kind === 'scheduled-trigger';
-  await $.store.set(key, { scheduled, name: tag?.[1] ?? null });
+  const scheduled = e.origin?.kind === 'scheduled-trigger';
+  await $.store.set(key, { scheduled, name: scheduled ? (tag?.[1] ?? null) : null });
   const keys = (await $.store.keys()).filter((stored) => stored.startsWith('schedule:'));
   for (const old of keys.slice(0, Math.max(0, keys.length - SCHEDULE_SESSIONS_KEPT))) {
     await $.store.delete(old);
