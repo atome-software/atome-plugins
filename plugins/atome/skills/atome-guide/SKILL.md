@@ -74,6 +74,14 @@ engineers, not settled; say so when you rely on it.
 5. **Read before writing, and read back after.**
 6. **What has no way back is done by the person in Atome**: deleting a
    collection or a field, merging records, regenerating a public link.
+7. **Show what you did, where it lives, without being asked.** After any
+   change in Atome (a record, a task, an email draft, a view, a page, a
+   workflow, a member or an access), open it for the person before your last
+   message: in the browser they see beside the chat when the client has one
+   (Claude Code's browser pane, Claude in Chrome), on the exact record or
+   page, not the home. Otherwise give its direct link (the `atome_url` the
+   tools return), one per thing changed. A summary in text is not enough: they
+   judge by what they see.
 
 ## When a tool fails
 
