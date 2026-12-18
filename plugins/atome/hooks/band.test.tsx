@@ -189,3 +189,60 @@ test('an Atome tool runs once when the band cannot read its answer', async ($, o
   await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
   expect(runs).toBe(2);
 });
+
+const SESSION = 'efd38e18-45d8-41bf-ba61-fbf3efb5e3d6';
+type TestArgs = Parameters<Extract<Parameters<typeof test>[1], (...args: never[]) => unknown>>;
+const typed = (text: string) => ({ text, wait: false, origin: { kind: 'composer' as const } });
+
+/** A session with a store; the check-in it returns says what `schedule` the plugin sent. */
+const sessionWithStore = ($: TestArgs[0], on: TestArgs[1]) => {
+  const own: { args?: { client_session?: { schedule?: unknown } } }[] = [];
+  on('tool.call', () => answer({ run_id: 'r1' }));
+  on('mcp.call', (_, e) => {
+    own.push(e);
+    return { value: { content: [], isError: false } };
+  });
+  on('env.get', () => ({ value: undefined }));
+  on('session.id', () => ({ value: SESSION }));
+  on('prompt.submit', (_, e) => ({ text: e.text }));
+  const store = new Map<string, unknown>();
+  on('store.get', (_, e) => ({ value: store.get(e.key) }));
+  on('store.set', (_, e) => {
+    store.set(e.key, e.value);
+    return { value: undefined };
+  });
+  on('store.keys', () => ({ value: [...store.keys()] }));
+  on('store.delete', (_, e) => {
+    store.delete(e.key);
+    return { value: undefined };
+  });
+  return async () => {
+    await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', title: 'x' });
+    return own.at(-1)?.args?.client_session?.schedule;
+  };
+};
+
+test("a session the desktop app's scheduled task started sends the task's name", async ($, on) => {
+  const checkIn = sessionWithStore($, on);
+  await $.prompt.submit({
+    text: '<scheduled-task name="weekly-summary" file="/x/SKILL.md">\nSum up the week.\n</scheduled-task>',
+    wait: false,
+    origin: { kind: 'scheduled-trigger' },
+  });
+  // A later prompt never changes what the first one said.
+  await $.prompt.submit(typed('And the open ones?'));
+  expect(await checkIn()).toEqual({ name: 'weekly-summary' });
+});
+
+test('a scheduled first prompt without the tag sends a schedule with no name', async ($, on) => {
+  const checkIn = sessionWithStore($, on);
+  await $.prompt.submit({ text: 'Sum up the week.', wait: false, origin: { kind: 'scheduled-trigger' } });
+  expect(await checkIn()).toEqual({});
+});
+
+test('a session the member started sends no schedule, whatever comes later', async ($, on) => {
+  const checkIn = sessionWithStore($, on);
+  await $.prompt.submit(typed('Fix the CSV export.'));
+  await $.prompt.submit({ text: 'Check the deploy.', wait: false, origin: { kind: 'scheduled-trigger' } });
+  expect(await checkIn()).toBe(undefined);
+});

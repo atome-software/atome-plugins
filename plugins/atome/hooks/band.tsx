@@ -6,8 +6,8 @@ import type { WorkOn } from '../types';
 // The band above the prompt: which Atome record this session works on, with a link to it.
 // It reads the Atome tools' own results (read_record, check_in). Two more things follow the Atome
 // calls the session makes: after a check_in, one of the plugin's own says where this session lives
-// (for the board's "View in Claude"), and the first Atome call of a session that hasn't checked in
-// reminds the model to.
+// (for the board's "View in Claude", and the clock of a session a scheduled task started), and the
+// first Atome call of a session that hasn't checked in reminds the model to.
 const workOn = atom({ plugin: 'atome', key: 'workOn' } as const, null);
 const isHidden = atom({ plugin: 'atome', key: 'isHidden' } as const, false);
 const hasCheckedIn = atom({ plugin: 'atome', key: 'hasCheckedIn' } as const, false);
@@ -22,6 +22,15 @@ const CHECK_IN_REMINDER =
   "Atome: this session hasn't checked in on the member's agent board. If the Atome connector " +
   'offers check_in, call it now (the atome-board skill): a title, the goal, and the record this ' +
   'work is about.';
+
+/**
+ * A scheduled task's first prompt, as the desktop app sends it (Claude Code 2.1.331): wrapped in
+ * this tag, the task's id as `name`. It reaches hooks with the origin `scheduled-trigger`.
+ */
+const SCHEDULED_TASK = /^\s*<scheduled-task\b[^>]*?\bname="([^"]*)"/;
+/** Sessions whose start is remembered (`$.store` outlives them): the newest are kept. */
+const SCHEDULE_SESSIONS_KEPT = 200;
+const scheduleKey = (sessionId: string) => `schedule:${sessionId}`;
 
 /** A value the engine may not have here (a surface off the person's machine): undefined, never a throw. */
 const tryRead = async (read: () => Promise<string | undefined>) => {
@@ -43,11 +52,36 @@ const clientSession = async ($: EngineInterface) => {
   const remote = (await tryRead(() => $.env.get('CLAUDE_CODE_REMOTE'))) === 'true';
   const desktop = await tryRead(() => $.env.get('CLAUDE_CODE_HOST_SESSION_ID'));
   const web = remote ? await tryRead(() => $.env.get('CLAUDE_CODE_REMOTE_SESSION_ID')) : undefined;
+  const schedule = await tryRead(async () => {
+    const stored = await $.store.get(scheduleKey(sessionId));
+    if (!isObject(stored) || stored.scheduled !== true) return undefined;
+    return typeof stored.name === 'string' ? stored.name : '';
+  });
   return {
     session_id: sessionId,
     ...(desktop ? { desktop_session_id: desktop } : {}),
     ...(web ? { remote_session_id: web } : {}),
+    ...(schedule !== undefined ? { schedule: schedule ? { name: schedule } : {} } : {}),
   };
+};
+
+/**
+ * Whether a scheduled task started this session, decided once, at its first prompt: a later one
+ * (a /loop firing in a session the member started, a resume) never changes it. Kept in `$.store`
+ * by session id, so a restart of the same session still knows.
+ */
+const noteSessionStart = async ($: EngineInterface, e: { text: string; origin?: { kind: string } }) => {
+  const sessionId = await tryRead(() => $.session.id());
+  if (!sessionId) return;
+  const key = scheduleKey(sessionId);
+  if ((await $.store.get(key)) !== undefined) return;
+  const tag = SCHEDULED_TASK.exec(e.text);
+  const scheduled = tag !== null || e.origin?.kind === 'scheduled-trigger';
+  await $.store.set(key, { scheduled, name: tag?.[1] ?? null });
+  const keys = (await $.store.keys()).filter((stored) => stored.startsWith('schedule:'));
+  for (const old of keys.slice(0, Math.max(0, keys.length - SCHEDULE_SESSIONS_KEPT))) {
+    await $.store.delete(old);
+  }
 };
 
 /**
@@ -126,6 +160,12 @@ const titleOf = (data: Record<string, unknown>): string | null => {
 };
 
 export const register: Register = (on) => {
+  on('prompt.submit', async ($, e, next) => {
+    // A failure only costs the run its clock: the prompt goes on.
+    await noteSessionStart($, e).catch(() => undefined);
+    return next(e);
+  });
+
   // No `.catch` falling back to `next(e)` on these two: a throw after the tool ran would run it a
   // second time (a check-in twice, an email sent twice). What follows `next` is wrapped instead.
   on('tool.call', { tool: ATOME_TOOL }, async ($, e, next) => {
