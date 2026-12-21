@@ -39,14 +39,17 @@ has checked in. It reads what Atome's own tools answered in the session.
 It does two more things: after Claude checks in, it makes one `check_in`
 call of its own with this session's ids (the session's own, and the desktop
 or web app's when there is one), so your agent board can open the session
-again ("View in Claude"); and on the session's first Atome call it reminds
+again ("View in Claude"), and, when a scheduled task started the session, the
+task's name, so the board shows a clock on that run; and on the session's
+first Atome call it reminds
 Claude to check in, once. It never changes a call Claude makes.
 
 **Work on it in Claude Code**, on a task in Atome, opens a session started
 with `/atome:work_on`.
 
 Nothing else runs on your computer: no scripts, no executables, no keys, no
-downloads. The plugin itself stores nothing; what Claude reads or
+downloads. The plugin itself stores only, for each of your recent sessions,
+whether a scheduled task started it and the task's name; what Claude reads or
 writes in your app goes only through Atome's connector, and a file you
 share for an import is read in the conversation.
 
