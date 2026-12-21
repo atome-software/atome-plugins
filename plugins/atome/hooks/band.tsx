@@ -15,7 +15,7 @@ const sessionSentFor = atom({ plugin: 'atome', key: 'sessionSentFor' } as const,
 const wasReminded = atom({ plugin: 'atome', key: 'wasReminded' } as const, false);
 
 /** The Atome MCP server's tools, whatever name the session gave the server. */
-const ATOME_TOOL = /^mcp__.*atome.*__(read_record|check_in)$/i;
+const ATOME_TOOL = /^mcp__.*atome.*__(read_record|update_record|check_in)$/i;
 const ANY_ATOME_TOOL = /^mcp__.*atome.*__/i;
 
 const CHECK_IN_REMINDER =
@@ -155,6 +155,27 @@ const dataOf = (result: unknown, text?: string): Record<string, unknown> | null 
   return null;
 };
 
+/** The record in a read or an update: `data.record`, or `data` itself. */
+const recordOf = (data: Record<string, unknown>) => (isObject(data.record) ? data.record : data);
+
+const stringOf = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
+
+/** A stored status as a label: `in_progress` → `In progress`. */
+export const statusLabel = (status: string) => {
+  const words = status.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** `text` in at most `max` characters, counted by code point, ending in `…` when cut. */
+export const cut = (text: string, max: number) => {
+  const chars = Array.from(text);
+  return chars.length <= max ? text : `${chars.slice(0, Math.max(1, max - 1)).join('').trimEnd()}…`;
+};
+
+/** The title's share of the band: what the row leaves it, never under 16 characters nor over 60. */
+const titleBudget = (columns: number, rest: string) =>
+  Math.min(60, Math.max(16, columns - Array.from(rest).length));
+
 const titleOf = (data: Record<string, unknown>): string | null => {
   for (const key of ['title', 'name']) {
     if (typeof data[key] === 'string' && data[key] !== '') return String(data[key]);
@@ -178,21 +199,45 @@ export const register: Register = (on) => {
     try {
       const data = dataOf(ran.result, ran.text);
       if (data === null) return ran;
+      const record = recordOf(data);
       if (e.tool.endsWith('__read_record') && typeof data.atome_url === 'string') {
         const link = data.atome_url;
+        const status = stringOf(record.status);
         await update($, workOn, (current): WorkOn =>
           current?.link === link
-            ? current
-            : { link, title: titleOf(data), runId: null, left: 0 },
+            ? { ...current, status: status ?? current.status }
+            : {
+                link,
+                title: titleOf(data),
+                recordId: stringOf(record.id),
+                status,
+                runId: null,
+                runUrl: null,
+                left: 0,
+              },
         );
+      }
+      // The session moved the record: the band follows its status, as the call set it.
+      if (e.tool.endsWith('__update_record')) {
+        const input: Record<string, unknown> = { ...e };
+        const status = isObject(input.fields) ? stringOf(input.fields.status) : null;
+        const id = stringOf(input.record_id);
+        if (status !== null && id !== null) {
+          await update($, workOn, (current) =>
+            current !== null && current.recordId === id ? { ...current, status } : current,
+          );
+        }
       }
       if (e.tool.endsWith('__check_in') && typeof data.run_id === 'string') {
         const runId = data.run_id;
         const left = isObject(data.contributions) && typeof data.contributions.left === 'number'
           ? data.contributions.left
           : 0;
+        const runUrl = stringOf(data.run_url);
         await update($, workOn, (current) =>
-          current === null ? null : { ...current, runId, left: current.left + left },
+          current === null
+            ? null
+            : { ...current, runId, runUrl: runUrl ?? current.runUrl, left: current.left + left },
         );
         await sendSession($, e, runId);
       }
@@ -243,12 +288,28 @@ export const register: Register = (on) => {
     if (e.props.hasSurvey || current === null || (await read($, isHidden))) return next(e);
 
     const { Box, Button, Link, Text } = $.ui.resolve(e);
-    const state = current.runId === null ? 'not checked in yet' : current.left > 0 ? `${current.left} result(s) left` : 'checked in';
+    const status = current.status === null ? '' : ` · ${statusLabel(current.status)}`;
+    const run =
+      current.runId === null
+        ? 'not checked in yet'
+        : current.left > 0
+          ? `checked in, ${current.left} result${current.left === 1 ? '' : 's'} left`
+          : 'checked in';
+    const title = cut(
+      current.title ?? 'the record',
+      titleBudget(e.props.bodyColumns, `Atome · ${status} · ${run}  Hide`),
+    );
     return (
       <Box>
         <Text dimColor>Atome · </Text>
-        <Link href={current.link} label={current.title ?? 'the record'} />
-        <Text dimColor> · {state} </Text>
+        <Link href={current.link} label={title} />
+        <Text dimColor>{status} · </Text>
+        {current.runUrl === null ? (
+          <Text dimColor>{run}</Text>
+        ) : (
+          <Link href={current.runUrl} label={run} />
+        )}
+        <Text> </Text>
         <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
       </Box>
     );

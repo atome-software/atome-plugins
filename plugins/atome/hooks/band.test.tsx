@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing';
 
+import { cut, statusLabel } from './band';
+
 const BAND = {
   plugin: 'atome',
   component: 'AbovePrompt',
@@ -58,7 +60,7 @@ test('the band names the record read, then its check-in', async ($, on) => {
 
   await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1' });
   const done = await $.ui.mount({ ...BAND, surface: 'terminal' });
-  expect((await done.find({ type: 'Text', text: /result/ }))?.text).toContain('1 result(s) left');
+  expect((await done.find({ type: 'Text', text: /result/ }))?.text).toBe('checked in, 1 result left');
   await done.unmount();
 });
 
@@ -266,3 +268,66 @@ test('the newest 200 sessions are remembered, and nothing else in the store is t
   expect(kept.includes(`schedule:${SESSION}`)).toBe(true);
   expect(checkIn.store.get('other')).toBe(1);
 });
+
+test('the title is cut to fit the band, the status shown, and the run linked once checked in', async ($, on) => {
+  const title = 'Demander à Alex d’évaluer un export complet des données (sauvegarde demandée par Hadrien Berger)';
+  on('tool.call', (_, e) =>
+    e.tool.endsWith('__read_record')
+      ? answer({
+          record: { id: 't1', title, status: 'in_progress' },
+          atome_url: 'https://app.atome.sh/atome/records/task/t1',
+        })
+      : answer({ run_id: 'r1', run_url: 'https://app.atome.sh/atome/app/agent-board?run=r1' }),
+  );
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__read_record', id: 't1' });
+  const read = await $.ui.mount({ ...BAND, surface: 'terminal' });
+  const titleLink = await read.find({ type: 'Link', text: /Demander/ });
+  expect(Array.from(titleLink?.text ?? '').length).toBeLessThanOrEqual(60);
+  expect(titleLink?.text.endsWith('…')).toBe(true);
+  expect(titleLink?.props.href).toBe('https://app.atome.sh/atome/records/task/t1');
+  expect((await read.find({ text: /In progress/ }))?.text).toContain('In progress');
+  expect(await read.find({ type: 'Link', text: /checked in/ })).toBe(undefined);
+  await read.unmount();
+
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__check_in', run_id: 'r1' });
+  const done = await $.ui.mount({ ...BAND, surface: 'terminal' });
+  const runLink = await done.find({ type: 'Link', text: /checked in/ });
+  expect(runLink?.props.href).toBe('https://app.atome.sh/atome/app/agent-board?run=r1');
+  await done.unmount();
+});
+
+test("the band follows the record's status when the session updates it", async ($, on) => {
+  on('tool.call', (_, e) =>
+    e.tool.endsWith('__read_record')
+      ? answer({ record: { id: 't1', title: 'Fix CSV export', status: 'todo' }, atome_url: 'https://app.atome.sh/atome/records/task/t1' })
+      : answer({ updated: true }),
+  );
+  await $.tool.call({ tool: 'mcp__plugin_atome_atome__read_record', id: 't1' });
+  await $.tool.call({
+    tool: 'mcp__plugin_atome_atome__update_record',
+    entity_type: 'task',
+    record_id: 'other',
+    fields: { status: 'done' },
+  });
+  const other = await $.ui.mount({ ...BAND, surface: 'terminal' });
+  expect(await other.find({ text: /Todo/ })).toBeDefined();
+  await other.unmount();
+  await $.tool.call({
+    tool: 'mcp__plugin_atome_atome__update_record',
+    entity_type: 'task',
+    record_id: 't1',
+    fields: { status: 'done' },
+  });
+  const moved = await $.ui.mount({ ...BAND, surface: 'terminal' });
+  expect(await moved.find({ text: /Done/ })).toBeDefined();
+  await moved.unmount();
+});
+
+test('cut and statusLabel', () => {
+  expect(cut('short', 10)).toBe('short');
+  expect(cut('a long title here', 8)).toBe('a long…');
+  expect(Array.from(cut('😀'.repeat(30), 10)).length).toBe(10);
+  expect(statusLabel('in_progress')).toBe('In progress');
+  expect(statusLabel('todo')).toBe('Todo');
+});
+
