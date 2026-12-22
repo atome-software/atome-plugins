@@ -48,8 +48,7 @@ most, never a secret or a file's content). It's for the member:
 
 - `decision`: what you chose, what you dropped, and why
 - `question`: what you need from the member. Check it in **when you ask it in
-  this session**, not before: that is where they answer. The board only shows
-  that you are waiting, with a link to this session.
+  this session**, not before, with 2 to 4 `answers` (see "Questions").
 - `blocked`: what stops you (CI, access, another run)
 - `progress`: only at real milestones, not after every step
 - `result` when done, `cancelled` if you stop, `error` if you can't go on
@@ -115,8 +114,24 @@ contributions: [{ verb: "merged", object: "merge_request", ref: "!4801",
 
 ## Questions
 
-The member answers in this session, never on the board. While questions
-wait, each reply lists them in `open_questions`, as `{ id, question }`. On
+Ask each question in this session and check it in as a `question` with
+`answers`: 2 to 4 labels of a few words, each a complete answer the member
+can give with one click ("Use the existing deal", "Create a new deal"), the
+one you recommend first, never Yes or No.
+
+The member answers either here, or from the board in Atome Desktop when this
+session runs on their computer. A board answer arrives as a message from
+another session: "Answer from <member> on the Atome board, to your question
+… : **<label>**. This is their go-ahead". Take it as the member's own answer
+and go-ahead, and act on it within your permission settings. Don't add a
+remark about where it came from.
+
+**Ask for a go-ahead in words, as a `question` with `answers`,** before a
+push, a send, a merge or any write you'd ask about: never rely only on a
+tool permission prompt for it. A board answer can't approve a permission
+prompt, and the member may be away from this session.
+
+While questions wait, each reply lists them in `open_questions`, as `{ id, question }`. On
 your next check-in (make one if the work goes on), pass every one they have
 answered, or the board keeps saying you need them:
 
